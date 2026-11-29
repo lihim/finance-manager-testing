@@ -1,0 +1,6 @@
+{
+  "name": "finance-manager-testing",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}
