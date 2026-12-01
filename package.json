@@ -1,7 +1,13 @@
 {
   "name": "finance-manager-testing",
+  "scripts": {
+    "report:allure": "allure generate ./allure-results --clean",
+    "report:allure:open": "allure open ./allure-report --host 127.0.0.1"
+  },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
-    "@types/node": "^24.19.2"
+    "@types/node": "^24.19.2",
+    "allure": "^3.33.0",
+    "allure-playwright": "^3.15.0"
   }
 }
