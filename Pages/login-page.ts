@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { loginText } from '../support/expected-text';
+import { demoText, loginText } from '../support/expected-text';
 import { OverviewPage } from './overview-page';
 
 export class LoginPage {
@@ -37,10 +37,11 @@ export class LoginPage {
     return this.page.getByText(loginText.missingPassword, { exact: true });
   }
 
-  /** Opens the login page at the configured base URL. */
+  /** Opens the configured login URL and verifies that the login page is visible. */
   async open() {
     await test.step('Open the login page', async () => {
       await this.page.goto('/');
+      await this.assertInPage();
     });
   }
 
@@ -49,6 +50,29 @@ export class LoginPage {
     await test.step('Verify the login page is open', async () => {
       await expect(this.page.locator('#login-heading')).toBeVisible();
     });
+  }
+
+  /** Opens the Demo confirmation dialog and verifies that it is visible. */
+  async clickTryDemo() {
+    await test.step('Click Try Demo and verify the Demo confirmation dialog opens', async () => {
+      await this.page.getByRole('button', { name: loginText.tryDemo, exact: true }).click();
+      await expect(this.demoConfirmationDialog).toBeVisible();
+    });
+  }
+
+  /** Confirms that the visitor wants to enter Demo. */
+  async clickContinueToDemo() {
+    await test.step('Click Continue to Demo', async () => {
+      await this.demoConfirmationDialog.getByRole('button', {
+        name: demoText.continueButton,
+        exact: true,
+      }).click();
+    });
+  }
+
+  /** Locates the Demo entry confirmation by its title. */
+  private get demoConfirmationDialog() {
+    return this.page.getByRole('dialog', { name: demoText.confirmationTitle, exact: true });
   }
 
   /** Submits the login form and, when success is expected, verifies that Overview opens. */
