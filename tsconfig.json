@@ -7,5 +7,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["Pages/**/*.ts", "Tests/**/*.ts", "support/**/*.ts", "playwright.config.ts"]
+  "include": ["Pages/**/*.ts", "FE/**/*.ts", "BE/**/*.ts", "support/**/*.ts", "playwright.config.ts"]
 }
