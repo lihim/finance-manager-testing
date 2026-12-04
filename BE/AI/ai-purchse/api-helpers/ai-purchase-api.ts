@@ -1,6 +1,6 @@
 import type { APIRequestContext } from '@playwright/test';
-import { ownerApiHeaders } from './owner-auth';
-import { reportApiCall } from './api-report';
+import { ownerApiHeaders } from '../../../helpers/owner-auth';
+import { reportApiCall } from '../../../helpers/api-report';
 
 export async function postPurchaseInterpretation(request: APIRequestContext, payload: unknown) {
   const path = '/api/ai/purchase-interpretation';

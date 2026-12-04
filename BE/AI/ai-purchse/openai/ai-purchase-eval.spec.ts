@@ -1,5 +1,5 @@
 import { test } from '@playwright/test';
-import { PurchaseInterpretationSteps } from './helpers/purchase-interpretation-steps';
+import { PurchaseInterpretationSteps } from './api-tests-helpers/purchase-interpretation-steps';
 
 test.use({ baseURL: process.env.AI_TEST_API_BASE_URL ?? 'http://127.0.0.1:3001' });
 
@@ -35,7 +35,7 @@ test.describe('Live purchase interpretation eval', () => {
   test.skip(process.env.RUN_LIVE_AI_EVALS !== '1', 'Set RUN_LIVE_AI_EVALS=1 to call the configured provider.');
 
   for (const testCase of missingDateCases) {
-    test(`asks for the missing date (${testCase.name})`, async ({ request }) => {
+    test(`AI-PURCHASE-EVAL-001: asks for the missing date (${testCase.name})`, async ({ request }) => {
       const evaluation = new PurchaseInterpretationSteps(request, testCase);
       await evaluation.verifyCardExists();
       const response = await evaluation.sendPurchaseWithoutDate();
@@ -44,7 +44,7 @@ test.describe('Live purchase interpretation eval', () => {
       await evaluation.verifyDateFollowUpQuestion(response);
     });
 
-    test(`uses the date supplied in a follow-up (${testCase.name})`, async ({ request }) => {
+    test(`AI-PURCHASE-EVAL-002: uses the date supplied in a follow-up (${testCase.name})`, async ({ request }) => {
       const evaluation = new PurchaseInterpretationSteps(request, testCase);
       const purchaseDate = '2026-12-01';
       await evaluation.verifyCardExists();

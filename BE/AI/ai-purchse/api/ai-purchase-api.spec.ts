@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { postPurchaseInterpretation } from '../helpers/ai-purchase-api';
+import { postPurchaseInterpretation } from '../api-helpers/ai-purchase-api';
 
 test.use({ baseURL: process.env.AI_TEST_API_BASE_URL ?? 'http://127.0.0.1:3001' });
 

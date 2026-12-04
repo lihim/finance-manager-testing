@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type APIResponse } from '@playwright/test';
-import { postPurchaseInterpretation } from '../../helpers/ai-purchase-api';
-import { getCards } from '../../helpers/cards-api';
+import { postPurchaseInterpretation } from '../../api-helpers/ai-purchase-api';
+import { getCards } from '../../../../helpers/cards-api';
 
 /** Synthetic purchase text and the expected results for one eval case. */
 type PurchaseTestCase = {

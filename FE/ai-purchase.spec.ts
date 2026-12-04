@@ -24,6 +24,6 @@ class AiPurchaseTest extends BaseTest {
   }
 }
 
-test('AI-PURCHASE-001: ask for the date when a purchase request omits it', async ({ page }) => {
+test('AI-PURCHASE-FE-001: ask for the date when a purchase request omits it', async ({ page }) => {
   await new AiPurchaseTest(page).verifyMissingDatePromptsForClarification();
 });
