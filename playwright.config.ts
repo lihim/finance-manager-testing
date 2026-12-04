@@ -16,7 +16,10 @@ export default defineConfig({
     ['list'],
     // Write Allure results with named test.step() entries. Disable automatic
     // steps for low-level Playwright calls and assertions.
-    ['allure-playwright', { resultsDir: join(__dirname, 'allure-results'), detail: false }],
+    ['allure-playwright', {
+      resultsDir: process.env.PLAYWRIGHT_ALLURE_RESULTS_DIR ?? join(__dirname, 'allure-results'),
+      detail: false,
+    }],
   ],
   use: {
     // Resolve relative page URLs against the hosted app unless a spec overrides this.

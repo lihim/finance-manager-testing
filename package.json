@@ -1,6 +1,7 @@
 {
   "name": "finance-manager-testing",
   "scripts": {
+    "test:allure": "sh scripts/test-allure.sh",
     "report:allure": "allure generate ./allure-results --clean",
     "report:allure:open": "allure open ./allure-report --host 127.0.0.1"
   },

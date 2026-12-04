@@ -1,10 +1,13 @@
 import type { APIRequestContext } from '@playwright/test';
 import { ownerApiHeaders } from './owner-auth';
+import { reportApiCall } from './api-report';
 
 export async function postPurchaseInterpretation(request: APIRequestContext, payload: unknown) {
-  return request.post('/api/ai/purchase-interpretation', {
-    headers: await ownerApiHeaders(request),
+  const path = '/api/ai/purchase-interpretation';
+  const headers = await ownerApiHeaders(request);
+  return reportApiCall('POST', path, () => request.post(path, {
+    headers,
     maxRedirects: 0,
     data: payload,
-  });
+  }), payload);
 }
