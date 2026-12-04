@@ -1,7 +1,7 @@
 import { test } from '@playwright/test';
-import { LoginPage } from '../Pages/login-page';
-import { OverviewPage } from '../Pages/overview-page';
-import { loginTestOptions, missingLoginParameters, ownerCredentials } from '../support/login-test';
+import { LoginPage } from './Pages/login-page';
+import { OverviewPage } from './Pages/overview-page';
+import { loginTestOptions, missingLoginParameters, ownerCredentials } from './helpers/login-test';
 
 test.use(loginTestOptions);
 

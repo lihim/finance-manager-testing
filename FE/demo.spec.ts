@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { BaseTest } from '../support/base-test';
-import { loginText } from '../support/expected-text';
+import { BaseTest } from './helpers/base-test';
+import { loginText } from './helpers/expected-text';
 
 class DemoTest extends BaseTest {
   async verifyDemoIsOffered() {

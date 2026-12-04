@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { OverviewPage } from '../Pages/overview-page';
-import { BaseTest } from '../support/base-test';
-import { demoTransactionText, overviewText } from '../support/expected-text';
+import { OverviewPage } from './Pages/overview-page';
+import { BaseTest } from './helpers/base-test';
+import { demoTransactionText, overviewText } from './helpers/expected-text';
 
 class OverviewTest extends BaseTest {
   async verifyCurrentMonthOnOpen() {

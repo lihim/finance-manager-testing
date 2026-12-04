@@ -10,7 +10,7 @@ type OwnerCredentials = {
   password: string;
 };
 
-export async function signInOwner(request: APIRequestContext, options: OwnerCredentials) {
+async function signInOwner(request: APIRequestContext, options: OwnerCredentials) {
   const supabaseURL = new URL(options.supabaseURL);
   if (supabaseURL.protocol !== 'https:') {
     throw new Error('Owner test authentication requires an HTTPS Supabase URL.');
@@ -39,7 +39,7 @@ export async function signInOwner(request: APIRequestContext, options: OwnerCred
 }
 
 export async function ownerApiHeaders(request: APIRequestContext) {
-  const appEnvPath = resolve(__dirname, '../../.env');
+  const appEnvPath = resolve(__dirname, '../../../.env');
   const appEnv = existsSync(appEnvPath) ? parseEnv(readFileSync(appEnvPath, 'utf8')) : {};
   const supabaseURL = process.env.VITE_SUPABASE_URL ?? appEnv.VITE_SUPABASE_URL;
   const publishableKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? appEnv.VITE_SUPABASE_PUBLISHABLE_KEY;

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { BaseTest } from '../support/base-test';
+import { BaseTest } from './helpers/base-test';
 
 // Run against the AI branch locally by default.
 test.use({ baseURL: process.env.AI_TEST_BASE_URL ?? 'http://localhost:5173' });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { demoText, loginText, overviewText } from '../support/expected-text';
+import { demoText, loginText, overviewText } from '../helpers/expected-text';
 import type { LoginPage } from './login-page';
 
 export class OverviewPage {
