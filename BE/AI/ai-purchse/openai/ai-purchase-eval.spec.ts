@@ -130,17 +130,19 @@ test.describe('Live purchase interpretation eval', () => {
       language: 'en', messages: [{ role: 'user', content }],
     }));
     await evaluation.verifySuccess(response);
-    await evaluation.verifyDraftWithoutDate(response);
-    const { question } = await response.json();
-    expect(question).toBe('Is the purchase date 2026-11-28?');
+    const { kind, draft, question } = await response.json();
+    expect(kind).toBe('follow_up');
+    expect(draft).toMatchObject({
+      amountMinor: 18_000,
+      purchaseDate: '2026-11-28',
+      cardHint: expect.stringMatching(/visa/i),
+    });
+    expect(question).toEqual(expect.stringMatching(/2026-11-28/));
 
     const approved = await test.step('Approve the date in the actual follow-up', () => postPurchaseInterpretation(request, {
       language: 'en',
-      messages: [
-        { role: 'user', content },
-        { role: 'assistant', content: question },
-        { role: 'user', content: 'yes' },
-      ],
+      messages: [{ role: 'user', content: 'yes' }],
+      context: { draft, question },
     }));
     await evaluation.verifySuccess(approved);
     await evaluation.verifyCompleteDraft(approved, '2026-11-28');
