@@ -12,21 +12,21 @@ const missingDateCases = [
   {
     name: 'English purchase description',
     language: 'en',
-    content: 'I spent 180 shekels on groceries with Visa.',
+    content: 'I spent 180 shekels on groceries with Visa in one payment.',
     datePrompt: englishDatePrompt,
     card: visa,
   },
   {
     name: 'English purchase request with the card first',
     language: 'en',
-    content: 'On my Visa, add a grocery purchase for ₪180.',
+    content: 'On my Visa, add a grocery purchase for ₪180 in one payment.',
     datePrompt: englishDatePrompt,
     card: visa,
   },
   {
     name: 'Hebrew purchase request',
     language: 'he',
-    content: 'תוסיפי רכישה של 180 שקל בסופר בוויזה',
+    content: 'תוסיפי רכישה של 180 שקל בסופר בוויזה בתשלום אחד',
     datePrompt: hebrewDatePrompt,
     card: visa,
   },
@@ -55,7 +55,7 @@ test.describe('Live purchase interpretation eval', () => {
     });
   }
 
-  const purchaseWithDate = { role: 'user', content: 'On 2026-11-28 I bought groceries for 180 shekels with Visa.' };
+  const purchaseWithDate = { role: 'user', content: 'On 2026-11-28 I bought groceries for 180 shekels with Visa in one payment.' };
 
   for (const scenario of [
     { name: 'an explicit date in an English sentence', messages: [purchaseWithDate], amountMinor: 18_000, purchaseDate: '2026-11-28' },
@@ -73,7 +73,7 @@ test.describe('Live purchase interpretation eval', () => {
     },
     {
       name: 'a decimal amount in Hebrew',
-      messages: [{ role: 'user', content: 'קניתי מחברת בוויזה ב-37.45 שקל בתאריך 2026-11-28.' }],
+      messages: [{ role: 'user', content: 'קניתי מחברת בוויזה ב-37.45 שקל בתאריך 2026-11-28 בתשלום אחד.' }],
       language: 'he', amountMinor: 3_745, purchaseDate: '2026-11-28',
     },
   ]) {
@@ -88,8 +88,8 @@ test.describe('Live purchase interpretation eval', () => {
   }
 
   for (const scenario of [
-    { name: 'a missing amount', language: 'en', content: 'I bought groceries with Visa on 2026-11-28.', missingField: 'amountMinor' },
-    { name: 'a missing card', language: 'he', content: 'קניתי מחברת ב-37 שקל בתאריך 2026-11-28.', missingField: 'cardHint' },
+    { name: 'a missing amount', language: 'en', content: 'I bought groceries with Visa on 2026-11-28 in one payment.', missingField: 'amountMinor' },
+    { name: 'a missing card', language: 'he', content: 'קניתי מחברת ב-37 שקל בתאריך 2026-11-28 בתשלום אחד.', missingField: 'cardHint' },
   ]) {
     test(`AI-PURCHASE-EVAL-003: asks about ${scenario.name}`, async ({ request }) => {
       const response = await postPurchaseInterpretation(request, {
@@ -122,7 +122,7 @@ test.describe('Live purchase interpretation eval', () => {
   }
 
   test('AI-PURCHASE-EVAL-004: completes after approval of the model-interpreted date', async ({ request }) => {
-    const content = 'I spent 180 shekels on groceries with Visa on November 28, 2026.';
+    const content = 'I spent 180 shekels on groceries with Visa on November 28, 2026, in one payment.';
     const evaluation = new PurchaseInterpretationSteps(request, { language: 'en', content, datePrompt: englishDatePrompt, card: visa });
     await evaluation.verifyCardExists();
 
