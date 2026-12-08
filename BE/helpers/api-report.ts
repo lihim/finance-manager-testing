@@ -8,7 +8,7 @@ async function attachJson(name: string, data: unknown) {
 }
 
 export async function reportApiCall(
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'DELETE',
   path: string,
   send: () => Promise<APIResponse>,
   body?: unknown,

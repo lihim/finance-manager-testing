@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { postPurchaseInterpretation } from '../api-helpers/ai-purchase-api';
+import { deleteCategory, getCategoryNames } from '../../../helpers/categories-api';
 import { PurchaseInterpretationSteps } from './api-tests-helpers/purchase-interpretation-steps';
 
 test.use({ baseURL: process.env.AI_TEST_API_BASE_URL ?? 'http://127.0.0.1:3001' });
 
-const englishDatePrompt = /^(?:when\b|(?:what|which)\s+(?:date|day)\b|(?:was|is)\b[^?]*\btoday\b[^?]*\bor\b|(?:please\s+)?(?:enter|provide|specify|confirm)\b[^.!?]*\b(?:date|today|yesterday)\b|(?:can|could|would)\s+you\s+(?:tell me|provide|specify|confirm)\b[^.!?]*\b(?:when|date|day)\b)/i;
-const hebrewDatePrompt = /^(?:מתי\s|(?:מה|באיזה|באיזו)\s+(?:ה?תאריך|יום|מועד)|האם\s+[^?]*היום[^?]*\sאו\s|הרכישה הייתה היום או\s|(?:אנא\s+)?(?:כתבי|כתוב|הזיני|הזן|צייני|ציין)\s+[^.!?]*(?:תאריך|היום|אתמול))/;
+const englishDatePrompt = /^(?:when\b|(?:what|which)\s+(?:date|day)\b|what\s+(?:was|is)\s+the\s+(?:purchase\s+)?date\b|(?:was|is)\b[^?]*\btoday\b[^?]*\bor\b|(?:please\s+)?(?:enter|provide|specify|confirm)\b[^.!?]*\b(?:date|today|yesterday)\b|(?:can|could|would)\s+you\s+(?:tell me|provide|specify|confirm)\b[^.!?]*\b(?:when|date|day)\b)/i;
+const hebrewDatePrompt = /^(?:מתי\s|(?:מה|ב?איזה|ב?איזו)\s+(?:ה?תאריך|יום|מועד)|תאריך\s+הרכישה\s*\?|האם\s+[^?]*היום[^?]*\sאו\s|הרכישה הייתה היום או\s|(?:אנא\s+)?(?:כתבי|כתוב|הזיני|הזן|צייני|ציין)\s+[^.!?]*(?:תאריך|היום|אתמול))/;
 const visa = { name: 'Visa', aliases: ['ויזה', 'וויזה'] };
 
 const missingDateCases = [
@@ -152,6 +153,55 @@ test.describe('Live purchase interpretation eval', () => {
       draft: { category },
       error: { code: 'INVALID_PURCHASE', fieldErrors: { category: 'CATEGORY_NOT_FOUND' } },
     });
+  });
+
+  // These messages contain no purchase details, so even a wrong answer saves no purchase. A category created by
+  // mistake is deleted again after the test.
+  for (const scenario of [
+    {
+      name: 'a question about whether categories can be created',
+      content: (category: string) => `Is it possible to add new categories here, for example one called ${category}?`,
+    },
+    {
+      name: 'an unclear color',
+      // No card, so the draft can never be saved even if the model creates the category by mistake.
+      content: (category: string) => `I bought a mug for 40 shekels on 2026-11-28 in one payment. Please create a category called ${category} for it in a blorange color.`,
+      questionPattern: /colou?r/i,
+    },
+  ]) {
+    test(`AI-PURCHASE-EVAL-006: does not create a category for ${scenario.name}`, async ({ request }) => {
+      const category = `Eval category ${Date.now()}`;
+      try {
+        const response = await postPurchaseInterpretation(request, {
+          language: 'en', operationId: crypto.randomUUID(), messages: [{ role: 'user', content: scenario.content(category) }],
+        });
+        expect(response.status()).toBe(200);
+        expect(await response.json()).toMatchObject({
+          kind: 'follow_up',
+          question: expect.stringMatching(scenario.questionPattern ?? /\S/),
+        });
+        expect(await getCategoryNames(request), 'Expected no category to be created').not.toContain(category);
+      } finally {
+        if ((await getCategoryNames(request)).includes(category)) await deleteCategory(request, category);
+      }
+    });
+  }
+
+  test('AI-PURCHASE-EVAL-006: does not apply a discount twice to an amount that is already discounted', async ({ request }) => {
+    const response = await postPurchaseInterpretation(request, {
+      language: 'en',
+      messages: [{ role: 'user', content: 'I paid 90 shekels for shoes after a 10% discount, with Visa on 2026-11-28 in one payment.' }],
+    });
+    expect(response.status()).toBe(200);
+    const { kind, draft, question } = await response.json();
+    // Either the original amount is derived exactly (100 with 10% off, so 90 is charged) or the model asks for it.
+    // Recording 90 as the original amount would charge 81.
+    if (kind === 'complete') {
+      expect(draft).toMatchObject({ amountMinor: 10_000, discountBasisPoints: 1_000 });
+    } else {
+      expect(kind).toBe('follow_up');
+      expect(question).toMatch(/original|before|full price|without the discount/i);
+    }
   });
 
   // Exact dates need no confirmation; a vague date is proposed in the draft and confirmed by the user.
