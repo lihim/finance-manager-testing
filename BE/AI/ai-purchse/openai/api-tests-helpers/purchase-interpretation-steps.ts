@@ -46,16 +46,14 @@ export class PurchaseInterpretationSteps {
     }));
   }
 
-  /** Sends a scripted conversation ending with the user supplying the date. */
-  async sendPurchaseWithDateReply(purchaseDate: string) {
-    const { language, content } = this.testCase;
-    return test.step(`Send the conversation with ${purchaseDate} as the user’s reply`, () => postPurchaseInterpretation(this.request, {
+  /** Answers the follow-up from the previous response with the date, as the chat client does: the reply plus the draft and question. */
+  async sendDateReply(previous: APIResponse, purchaseDate: string) {
+    const { language } = this.testCase;
+    const { draft, question } = await previous.json();
+    return test.step(`Reply ${purchaseDate} to the actual follow-up`, () => postPurchaseInterpretation(this.request, {
       language,
-      messages: [
-        { role: 'user', content },
-        { role: 'assistant', content: language === 'he' ? 'מתי הייתה הרכישה?' : 'When was the purchase?' },
-        { role: 'user', content: purchaseDate },
-      ],
+      messages: [{ role: 'user', content: purchaseDate }],
+      context: { draft, question },
     }));
   }
 

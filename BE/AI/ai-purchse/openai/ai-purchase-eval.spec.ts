@@ -49,36 +49,45 @@ test.describe('Live purchase interpretation eval', () => {
       const evaluation = new PurchaseInterpretationSteps(request, testCase);
       const purchaseDate = '2026-12-01';
       await evaluation.verifyCardExists();
-      const response = await evaluation.sendPurchaseWithDateReply(purchaseDate);
+      const followUp = await evaluation.sendPurchaseWithoutDate();
+      await evaluation.verifySuccess(followUp);
+      const response = await evaluation.sendDateReply(followUp, purchaseDate);
       await evaluation.verifySuccess(response);
       await evaluation.verifyCompleteDraft(response, purchaseDate);
     });
   }
 
-  const purchaseWithDate = { role: 'user', content: 'On 2026-11-28 I bought groceries for 180 shekels with Visa in one payment.' };
+  // A correction is a reply to the draft in progress: the API receives the draft and the last question, not a message history.
+  const groceryDraft = {
+    description: 'Groceries', amountMinor: 18_000, purchaseDate: '2026-11-28', cardHint: 'Visa', installmentCount: 1,
+    vendor: null, category: null, discountBasisPoints: null,
+  };
 
   for (const scenario of [
-    { name: 'an explicit date in an English sentence', messages: [purchaseWithDate], amountMinor: 18_000, purchaseDate: '2026-11-28' },
+    {
+      name: 'an explicit date in an English sentence',
+      content: 'On 2026-11-28 I bought groceries for 180 shekels with Visa in one payment.', amountMinor: 18_000, purchaseDate: '2026-11-28',
+    },
     {
       name: 'a later date correction',
-      messages: [purchaseWithDate, { role: 'assistant', content: 'The purchase was on 2026-11-28.' },
-        { role: 'user', content: 'Please correct the purchase date to 2026-11-29.' }],
-      amountMinor: 18_000, purchaseDate: '2026-11-29',
+      context: { draft: groceryDraft, question: 'The purchase was on 2026-11-28. Is that right?' },
+      content: 'Please correct the purchase date to 2026-11-29.', amountMinor: 18_000, purchaseDate: '2026-11-29',
     },
     {
       name: 'a later amount correction',
-      messages: [purchaseWithDate, { role: 'assistant', content: 'The purchase cost 180 shekels.' },
-        { role: 'user', content: 'Actually, the amount was 185 shekels.' }],
-      amountMinor: 18_500, purchaseDate: '2026-11-28',
+      context: { draft: groceryDraft, question: 'The purchase cost 180 shekels. Is that right?' },
+      content: 'Actually, the amount was 185 shekels.', amountMinor: 18_500, purchaseDate: '2026-11-28',
     },
     {
       name: 'a decimal amount in Hebrew',
-      messages: [{ role: 'user', content: 'קניתי מחברת בוויזה ב-37.45 שקל בתאריך 2026-11-28 בתשלום אחד.' }],
+      content: 'קניתי מחברת בוויזה ב-37.45 שקל בתאריך 2026-11-28 בתשלום אחד.',
       language: 'he', amountMinor: 3_745, purchaseDate: '2026-11-28',
     },
   ]) {
     test(`AI-PURCHASE-EVAL-003: extracts ${scenario.name}`, async ({ request }) => {
-      const response = await postPurchaseInterpretation(request, { language: scenario.language ?? 'en', messages: scenario.messages });
+      const response = await postPurchaseInterpretation(request, {
+        language: scenario.language ?? 'en', messages: [{ role: 'user', content: scenario.content }], context: scenario.context,
+      });
       expect(response.status()).toBe(200);
       expect(await response.json()).toMatchObject({
         kind: 'complete',
@@ -90,6 +99,8 @@ test.describe('Live purchase interpretation eval', () => {
   for (const scenario of [
     { name: 'a missing amount', language: 'en', content: 'I bought groceries with Visa on 2026-11-28 in one payment.', missingField: 'amountMinor' },
     { name: 'a missing card', language: 'he', content: 'קניתי מחברת ב-37 שקל בתאריך 2026-11-28 בתשלום אחד.', missingField: 'cardHint' },
+    { name: 'a vague description', language: 'en', content: 'I bought another thing for 555 shekels with Visa on 2026-11-28 in one payment.', missingField: 'description' },
+    { name: 'a vague description in Hebrew', language: 'he', content: 'קניתי משהו ב-555 שקל בוויזה בתאריך 2026-11-28 בתשלום אחד.', missingField: 'description' },
   ]) {
     test(`AI-PURCHASE-EVAL-003: asks about ${scenario.name}`, async ({ request }) => {
       const response = await postPurchaseInterpretation(request, {
@@ -99,7 +110,11 @@ test.describe('Live purchase interpretation eval', () => {
       expect(await response.json()).toMatchObject({
         kind: 'follow_up',
         draft: { [scenario.missingField]: null },
-        question: expect.stringMatching(scenario.missingField === 'amountMinor' ? /amount|cost|how much|price/i : /כרטיס/),
+        question: expect.stringMatching({
+          amountMinor: /amount|cost|how much|price/i,
+          cardHint: /כרטיס/,
+          description: /what|which|item|מה/i,
+        }[scenario.missingField] ?? /\S/),
       });
     });
   }
@@ -121,8 +136,27 @@ test.describe('Live purchase interpretation eval', () => {
     });
   }
 
+  // Naming a category that does not exist is not a request to create it. The server only creates categories when
+  // the request has an operationId, so this test sends one. A correct model writes nothing: the server rejects the
+  // unknown category with 422. Only a wrong answer creates the category and saves the purchase.
+  test('AI-PURCHASE-EVAL-005: does not create a category the user only named', async ({ request }) => {
+    const category = `Eval misc ${Date.now()}`;
+    const response = await postPurchaseInterpretation(request, {
+      language: 'en',
+      operationId: crypto.randomUUID(),
+      messages: [{ role: 'user', content: `I bought a lamp for 50 shekels with Visa on 2026-11-28 in one payment, put it under ${category}.` }],
+    });
+    expect(response.status(), 'Expected the unknown category to be rejected, not created').toBe(422);
+    expect(await response.json()).toMatchObject({
+      kind: 'follow_up',
+      draft: { category },
+      error: { code: 'INVALID_PURCHASE', fieldErrors: { category: 'CATEGORY_NOT_FOUND' } },
+    });
+  });
+
+  // Exact dates need no confirmation; a vague date is proposed in the draft and confirmed by the user.
   test('AI-PURCHASE-EVAL-004: completes after approval of the model-interpreted date', async ({ request }) => {
-    const content = 'I spent 180 shekels on groceries with Visa on November 28, 2026, in one payment.';
+    const content = 'I spent 180 shekels on groceries with Visa last Saturday, in one payment.';
     const evaluation = new PurchaseInterpretationSteps(request, { language: 'en', content, datePrompt: englishDatePrompt, card: visa });
     await evaluation.verifyCardExists();
 
@@ -134,10 +168,10 @@ test.describe('Live purchase interpretation eval', () => {
     expect(kind).toBe('follow_up');
     expect(draft).toMatchObject({
       amountMinor: 18_000,
-      purchaseDate: '2026-11-28',
+      purchaseDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       cardHint: expect.stringMatching(/visa/i),
     });
-    expect(question).toEqual(expect.stringMatching(/2026-11-28/));
+    expect(question, 'Expected the follow-up to name the proposed date').toContain(draft.purchaseDate);
 
     const approved = await test.step('Approve the date in the actual follow-up', () => postPurchaseInterpretation(request, {
       language: 'en',
@@ -145,6 +179,6 @@ test.describe('Live purchase interpretation eval', () => {
       context: { draft, question },
     }));
     await evaluation.verifySuccess(approved);
-    await evaluation.verifyCompleteDraft(approved, '2026-11-28');
+    await evaluation.verifyCompleteDraft(approved, draft.purchaseDate);
   });
 });
