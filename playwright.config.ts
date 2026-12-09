@@ -23,6 +23,6 @@ export default defineConfig({
   ],
   use: {
     // Resolve relative page URLs against the hosted app unless a spec overrides this.
-    baseURL: 'https://finance-manager-whwh.onrender.com',
+    baseURL: 'https://finance-manager-1-ne76.onrender.com',
   },
 });
