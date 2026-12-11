@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
+import { BankTransactionsPage } from './Pages/bank-transactions-page';
 import { OverviewPage } from './Pages/overview-page';
 import { BaseTest } from './helpers/base-test';
-import { demoTransactionText, overviewText } from './helpers/expected-text';
+import { bankTransactionsText, demoTransactionText, overviewText } from './helpers/expected-text';
 
 class OverviewTest extends BaseTest {
   async verifyCurrentMonthOnOpen() {
     const overviewPage = new OverviewPage(this.page);
+    const bankTransactionsPage = new BankTransactionsPage(this.page);
     const now = new Date();
     await this.openDemoWorkspace(now);
 
@@ -35,33 +37,37 @@ class OverviewTest extends BaseTest {
       for (const { heading, minor } of summaryAmounts) {
         await expect(overviewPage.summaryAmount(heading, amount(minor))).toBeVisible();
       }
+    });
 
+    await bankTransactionsPage.open();
+
+    await test.step('Verify the current month\'s bank transactions and closing balance', async () => {
       const expectedRows = [
-        { day: '01', kind: overviewText.income, description: demoTransactionText.salary, minor: 960_000, balance: 2_688_212 },
-        { day: '02', kind: overviewText.cardCharge, description: demoTransactionText.isracard, minor: 149_713, balance: 2_538_499 },
-        { day: '05', kind: overviewText.expense, description: demoTransactionText.rent, minor: 480_000, balance: 2_058_499 },
-        { day: '05', kind: overviewText.cardCharge, description: demoTransactionText.mastercard, minor: 122_400, balance: 1_936_099 },
-        { day: '10', kind: overviewText.cardCharge, description: demoTransactionText.visa, minor: 110_025, balance: 1_826_074 },
-        { day: '12', kind: overviewText.income, description: demoTransactionText.travelReimbursement, minor: 18_500, balance: 1_844_574 },
-        { day: '18', kind: overviewText.expense, description: demoTransactionText.bankTransfer, minor: 19_000, balance: 1_825_574 },
+        { day: '01', kind: bankTransactionsText.income, description: demoTransactionText.salary, minor: 960_000, balance: 2_688_212 },
+        { day: '02', kind: bankTransactionsText.cardCharge, description: demoTransactionText.isracard, minor: 149_713, balance: 2_538_499 },
+        { day: '05', kind: bankTransactionsText.expense, description: demoTransactionText.rent, minor: 480_000, balance: 2_058_499 },
+        { day: '05', kind: bankTransactionsText.cardCharge, description: demoTransactionText.mastercard, minor: 122_400, balance: 1_936_099 },
+        { day: '10', kind: bankTransactionsText.cardCharge, description: demoTransactionText.visa, minor: 110_025, balance: 1_826_074 },
+        { day: '12', kind: bankTransactionsText.income, description: demoTransactionText.travelReimbursement, minor: 18_500, balance: 1_844_574 },
+        { day: '18', kind: bankTransactionsText.expense, description: demoTransactionText.bankTransfer, minor: 19_000, balance: 1_825_574 },
       ];
 
-      await expect(overviewPage.transactionRows).toHaveCount(expectedRows.length);
+      await expect(bankTransactionsPage.transactionRows).toHaveCount(expectedRows.length);
       for (const [index, expected] of expectedRows.entries()) {
-        const row = overviewPage.transactionRow(index);
+        const row = bankTransactionsPage.transactionRow(index);
         await expect(row.date).toHaveText(`${expected.day}/${month}/${year}`);
         await expect(row.type).toContainText(expected.kind);
         await expect(row.description).toContainText(expected.description);
-        const sign = expected.kind === overviewText.income ? '+' : '';
+        const sign = expected.kind === bankTransactionsText.income ? '+' : '';
         await expect(row.amount).toHaveText(sign + amount(expected.minor));
         await expect(row.balance).toHaveText(amount(expected.balance));
       }
 
-      await expect(overviewPage.projectedClosingBalance).toHaveText(amount(1_825_574));
+      await expect(bankTransactionsPage.projectedClosingBalance).toHaveText(amount(1_825_574));
     });
   }
 }
 
-test('OVERVIEW-001: navigate between months', async ({ page }) => {
+test('OVERVIEW-001: show the current month\'s summary and transactions', async ({ page }) => {
   await new OverviewTest(page).verifyCurrentMonthOnOpen();
 });

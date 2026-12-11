@@ -6,7 +6,7 @@ export class OverviewPage {
   /** Binds the Overview page object to the current Playwright tab. */
   constructor(private readonly page: Page) {}
 
-  /** Confirms Overview is visible using the unique Monthly Summary heading ID. */
+  /** Confirms Overview is visible using the unique ledger heading ID. */
   async assertInPage() {
     await test.step('Verify the Overview page is open', async () => {
       await expect(this.page.locator('#home-ledger-title')).toBeVisible();
@@ -56,36 +56,6 @@ export class OverviewPage {
       has: this.page.getByRole('heading', { name: heading, exact: true }),
     });
     return summary.getByText(amount, { exact: true });
-  }
-
-  /** Locates the Monthly Summary region containing the transactions table. */
-  private get monthlySummary() {
-    return this.page.getByRole('region', { name: overviewText.monthlySummary });
-  }
-
-  /** Locates the body rows of the transactions table. */
-  get transactionRows() {
-    return this.monthlySummary.locator('tbody tr');
-  }
-
-  /** Returns locators for the date, type, description, amount, and balance cells at a zero-based row index. */
-  transactionRow(index: number) {
-    const cells = this.transactionRows.nth(index).getByRole('cell');
-    return {
-      date: cells.nth(0),
-      type: cells.nth(1),
-      description: cells.nth(2),
-      amount: cells.nth(3),
-      balance: cells.nth(4),
-    };
-  }
-
-  /** Locates the projected closing balance in the Monthly Summary footer. */
-  get projectedClosingBalance() {
-    const closingRow = this.monthlySummary.getByRole('row').filter({
-      has: this.page.getByRole('rowheader', { name: overviewText.projectedClosingBalance }),
-    });
-    return closingRow.getByRole('cell').first();
   }
 
   /** Reloads the tab and verifies that Overview and Sign Out are visible. */

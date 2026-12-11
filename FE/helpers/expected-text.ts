@@ -31,18 +31,23 @@ export const overviewText = {
   openingBankBalance: 'Opening Bank Balance',
   totalIncome: 'Total Income',
   totalExpenses: 'Total Expenses',
-  monthlySummary: 'Monthly Summary',
+} as const;
+
+export const bankTransactionsText = {
+  navigation: 'Workspace navigation',
+  page: 'Bank Transactions',
   projectedClosingBalance: 'Projected End-of-Month Balance',
   income: 'Income',
   expense: 'Expense',
   cardCharge: 'Card charge',
 } as const;
 
+// The demo shows its sample labels without the word "Sample".
 export const demoTransactionText = {
-  salary: 'Sample salary',
-  rent: 'Sample rent',
-  travelReimbursement: 'Sample travel reimbursement',
-  bankTransfer: 'Sample bank transfer',
+  salary: 'Salary',
+  rent: 'Rent',
+  travelReimbursement: 'Travel reimbursement',
+  bankTransfer: 'Bank transfer',
   isracard: 'Isracard •• 3371',
   mastercard: 'Mastercard •• 9016',
   visa: 'Visa •• 4582',
