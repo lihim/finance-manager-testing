@@ -1,29 +1,60 @@
 import { expect, test } from '@playwright/test';
 import { BaseTest } from './helpers/base-test';
 
-// Run against the AI branch locally by default.
+// Run against the AI branch locally by default. The demo chat appears only with demoAiAssistant on.
 test.use({ baseURL: process.env.AI_TEST_BASE_URL ?? 'http://localhost:5173' });
 
-class AiPurchaseTest extends BaseTest {
-  async verifyMissingDatePromptsForClarification() {
-    await this.openDemoWorkspace(new Date('2026-12-03T10:00:00Z'));
+const dateQuestion = 'Was the purchase today or on another day?';
 
-    await test.step('Submit the sample purchase without a date', async () => {
+class AiPurchaseTest extends BaseTest {
+  /** The demo route answers each message with the next canned reply, so the real model is never called. */
+  private async fakeDemoRoute(answers: object[]) {
+    await this.page.route('**/api/demo/ai/purchase-interpretation', route =>
+      route.fulfill({ json: answers.shift() }));
+  }
+
+  private async send(text: string) {
+    await this.page.getByRole('textbox', { name: 'Message AI' }).fill(text);
+    await this.page.getByRole('button', { name: 'Send', exact: true }).click();
+  }
+
+  async verifyMissingDateIsAskedThenPurchaseIsSaved() {
+    await this.fakeDemoRoute([
+      {
+        kind: 'follow_up',
+        question: dateQuestion,
+        draft: {
+          description: 'Lamp', amountMinor: 12000, purchaseDate: null, cardHint: 'Visa', installmentCount: 1,
+          vendor: null, category: null, discountBasisPoints: null,
+        },
+      },
+      {
+        kind: 'complete',
+        purchaseInput: {
+          card: 'Visa •• 4582', purchaseDate: '2026-12-03', description: 'Lamp', originalAmountMinor: 12000,
+          installmentCount: 1, firstChargeMonth: '2026-12',
+        },
+      },
+    ]);
+    await this.openDemoWorkspace(new Date('2026-12-03T10:00:00Z'));
+    const conversation = this.page.getByRole('log', { name: 'AI conversation' });
+
+    await test.step('Describe a purchase without a date', async () => {
       await this.page.getByRole('button', { name: 'AI Assistant', exact: true }).click();
-      const chat = this.page.getByRole('complementary', { name: 'AI Assistant' });
-      await chat.getByRole('button', { name: /^Try an example/ }).click();
-      await chat.getByRole('button', { name: 'Send', exact: true }).click();
+      await this.send('A lamp for 120 on Visa');
     });
 
     await test.step('Verify the assistant asks for the missing date', async () => {
-      const conversation = this.page.getByRole('log', { name: 'AI conversation' });
-      await expect(conversation.getByText('Was the purchase today or on another day?', { exact: true })).toBeVisible();
-      await expect(this.page.getByRole('textbox', { name: 'Message AI' }))
-        .toHaveAttribute('placeholder', 'Today, yesterday, or YYYY-MM-DD');
+      await expect(conversation.getByText(dateQuestion, { exact: true })).toBeVisible();
+    });
+
+    await test.step('Answer the date and verify the purchase is saved', async () => {
+      await this.send('Today');
+      await expect(conversation.getByText('Purchase added.')).toBeVisible();
     });
   }
 }
 
-test('AI-PURCHASE-FE-001: ask for the date when a purchase request omits it', async ({ page }) => {
-  await new AiPurchaseTest(page).verifyMissingDatePromptsForClarification();
+test('AI-PURCHASE-FE-001: ask for a missing date, then save the purchase', async ({ page }) => {
+  await new AiPurchaseTest(page).verifyMissingDateIsAskedThenPurchaseIsSaved();
 });
