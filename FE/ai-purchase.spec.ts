@@ -9,7 +9,7 @@ const dateQuestion = 'Was the purchase today or on another day?';
 class AiPurchaseTest extends BaseTest {
   /** The demo route answers each message with the next canned reply, so the real model is never called. */
   private async fakeDemoRoute(answers: object[]) {
-    await this.page.route('**/api/demo/ai/purchase-interpretation', route =>
+    await this.page.route('**/api/demo/ai/chat', route =>
       route.fulfill({ json: answers.shift() }));
   }
 
@@ -21,6 +21,7 @@ class AiPurchaseTest extends BaseTest {
   async verifyMissingDateIsAskedThenPurchaseIsSaved() {
     await this.fakeDemoRoute([
       {
+        tool: 'add_purchase',
         kind: 'follow_up',
         question: dateQuestion,
         draft: {
@@ -29,6 +30,7 @@ class AiPurchaseTest extends BaseTest {
         },
       },
       {
+        tool: 'add_purchase',
         kind: 'complete',
         purchaseInput: {
           card: 'Visa •• 4582', purchaseDate: '2026-12-03', description: 'Lamp', originalAmountMinor: 12000,

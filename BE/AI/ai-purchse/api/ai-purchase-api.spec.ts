@@ -23,7 +23,7 @@ for (const scenario of [
 
     expect(response.status()).toBe(400);
     await expect(response.json()).resolves.toEqual({
-      error: { code: 'INVALID_AI_PURCHASE_REQUEST' },
+      error: { code: 'INVALID_AI_CHAT_REQUEST' },
     });
   });
 }
