@@ -7,5 +7,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["FE/**/*.ts", "BE/**/*.ts", "playwright.config.ts"]
+  "include": ["e2e/**/*.ts", "api/**/*.ts", "ai-evals/**/*.ts", "helpers/**/*.ts", "playwright.config.ts"]
 }
